@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT Live Code Sniper</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #121722;
+      --panel-2: #181f2e;
+      --border: #252e42;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      margin-right: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .brand-dot.live {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.4s infinite;
+    }
+
+    .brand-dot.connecting {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    .brand-dot.error {
+      background: var(--red);
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.25);
+      }
+    }
+
+    .url-form {
+      display: flex;
+      flex: 1;
+      min-width: 280px;
+      gap: 8px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .url-form input {
+      flex: 1;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-ghost {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--muted);
+    }
+
+    .status-bar {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stats strong {
+      color: var(--text);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .panel-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-pill.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .codes-list {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: calc(100vh - 210px);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .code-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    .code-card.fresh {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3);
+    }
+
+    .code-card.used {
+      opacity: 0.65;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .code-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .code-value {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.03em;
+      word-break: break-all;
+      cursor: pointer;
+    }
+
+    .code-meta {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge-owner {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .badge-mod {
+      background: rgba(59, 130, 246, 0.2);
+      color: #60a5fa;
+    }
+
+    .badge-pin {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .code-msg {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: #a9b7cc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .copy-btn {
+      background: var(--green);
+      color: #042419;
+      font-weight: 800;
+      padding: 12px 20px;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      min-width: 110px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .copy-btn.copied {
+      background: #fff;
+      color: #0b0e14;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .filters-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .filter-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group span {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .chat-feed {
+      padding: 10px 14px;
+      overflow-y: auto;
+      height: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .chat-line {
+      line-height: 1.35;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .chat-line strong {
+      color: var(--text);
+      margin-right: 5px;
+    }
+
+    .chat-line.mod strong {
+      color: #60a5fa;
+    }
+
+    .chat-line.owner strong {
+      color: var(--amber);
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <div id="statusDot" class="brand-dot"></div>
+      <span>YT Code Sniper</span>
+    </div>
+    <form id="startForm" class="url-form">
+      <input id="urlInput" type="text"
+        placeholder="Paste YouTube Live URL or Video ID (e.g. https://youtube.com/watch?v=...)" required />
+      <button id="startBtn" type="submit" class="btn-primary">Start Sniping</button>
+      <button id="stopBtn" type="button" class="btn-danger" style="display:none;">Stop</button>
+    </form>
+    <button id="simulateBtn" type="button" class="btn-ghost"
+      title="Inject a fake chat code to test 1-click copy and sound">
+      Test Drop
+    </button>
+  </header>
+
+  <div class="status-bar">
+    <div id="statusText">Ready. Paste a YouTube Live URL to start.</div>
+    <div class="stats">
+      <span>Messages: <strong id="statMsgs">0</strong></span>
+      <span>Codes Sniped: <strong id="statCodes">0</strong></span>
+    </div>
+  </div>
+
+  <main>
+    <!-- Sniped Codes -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Sniped Codes (1-Click Copy)</div>
+        <div class="toolbar">
+          <label class="toggle-pill active" id="autoCopyPill"
+            title="Automatically copy newly sniped codes to Windows clipboard">
+            <input type="checkbox" id="autoCopyToggle" checked />
+            Auto-Copy
+          </label>
+          <label class="toggle-pill active" id="soundPill">
+            <input type="checkbox" id="soundToggle" checked />
+            Sound Alert
+          </label>
+          <button id="clearBtn" class="btn-ghost" style="padding: 5px 10px; font-size: 0.78rem;">Clear</button>
+        </div>
+      </div>
+      <div id="codesList" class="codes-list">
+        <div class="empty-state">
+          <h3>Waiting for codes...</h3>
+          <p>Start monitoring a YouTube Live stream or click <strong>Test Drop</strong> to preview.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sidebar: Filters & Live Chat -->
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Sniper Rules</div>
+        </div>
+        <div class="filters-body">
+          <div class="filter-row">
+            <label><input type="checkbox" id="fModsOnly" /> Mods &amp; Streamer Only</label>
+          </div>
+          <div class="field-group">
+            <span>Selected Accounts Only (comma-separated, or click name in chat)</span>
+            <input type="text" id="fAllowedAuthors" placeholder="e.g. @AntonioBigGainsClub, GiveawayBot" />
+          </div>
+          <div class="filter-row">
+            <label><input type="checkbox" id="fSkipBacklog" checked /> Skip Initial Chat Backlog</label>
+          </div>
+          <div class="filter-row">
+            <label><input type="checkbox" id="fStripSpaces" /> Strip Spaces Before Sniping (<code>A B C</code> →
+              <code>ABC</code>)</label>
+          </div>
+          <hr style="border:0; border-top:1px solid var(--border); width:100%; margin:2px 0;" />
+          <div class="filter-row">
+            <label><input type="checkbox" id="fHyphenated" checked /> Hyphenated (<code>XXXX-XXXX</code>)</label>
+          </div>
+          <div class="filter-row">
+            <label><input type="checkbox" id="fAlphanumeric" checked /> Alphanumeric (<code>Z90YBXFBLKY</code>)</label>
+          </div>
+          <div class="filter-row">
+            <label><input type="checkbox" id="fUppercaseOnly" checked /> Uppercase Only (ignores lowercase)</label>
+          </div>
+          <div class="filter-row">
+            <label><input type="checkbox" id="fKeywordPrefix" checked /> Keyword (<code>code: ...</code>)</label>
+          </div>
+          <div class="filter-row" style="gap: 8px;">
+            <div class="field-group" style="flex:1;">
+              <span>Min Length</span>
+              <input type="number" id="fMinLen" value="8" min="3" max="40" />
+            </div>
+            <div class="field-group" style="flex:1;">
+              <span>Max Length</span>
+              <input type="number" id="fMaxLen" value="48" min="3" max="80" />
+            </div>
+          </div>
+          <button type="button" id="preset11Btn" class="btn-ghost"
+            style="font-size:0.78rem; padding:6px 10px; justify-content:center;">
+            Lock Exact 11-Char (e.g. Z90YBXFBLKY)
+          </button>
+          <div class="field-group">
+            <span>Custom Regex (optional)</span>
+            <input type="text" id="fCustomRegex" placeholder="e.g. PROMO-[A-Z0-9]{6}" />
+          </div>
+          <div class="field-group">
+            <span>Ignore Words (comma-separated)</span>
+            <input type="text" id="fExcludeWords"
+              value="https,http,youtube,discord,twitch,1080p,720p,60fps,2024,2025,2026" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Space Remover (1-Click Copy)</div>
+          <label class="toggle-pill active" id="srAutoCopyPill" style="font-size:0.74rem; padding:3px 8px;">
+            <input type="checkbox" id="srAutoCopy" checked />
+            Auto-Copy on Paste
+          </label>
+        </div>
+        <div class="filters-body">
+          <div class="field-group">
+            <span>Paste text / code with spaces</span>
+            <input type="text" id="srInput" placeholder="e.g. Z90Y BXF BLKY" />
+          </div>
+          <div class="field-group">
+            <span>Result (spaces removed)</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="srOutput" readonly placeholder="Z90YBXFBLKY"
+                style="flex:1; font-family:var(--mono); font-weight:700; color:var(--green);" />
+              <button type="button" id="srCopyBtn" class="copy-btn"
+                style="padding:9px 14px; min-width:85px; font-size:0.82rem;">COPY</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Live Chat Feed</div>
+        </div>
+        <div id="chatFeed" class="chat-feed">
+          <div class="chat-line">No chat messages yet.</div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const els = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      statMsgs: document.getElementById('statMsgs'),
+      statCodes: document.getElementById('statCodes'),
+      urlInput: document.getElementById('urlInput'),
+      startForm: document.getElementById('startForm'),
+      startBtn: document.getElementById('startBtn'),
+      stopBtn: document.getElementById('stopBtn'),
+      simulateBtn: document.getElementById('simulateBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      codesList: document.getElementById('codesList'),
+      chatFeed: document.getElementById('chatFeed'),
+      autoCopyToggle: document.getElementById('autoCopyToggle'),
+      autoCopyPill: document.getElementById('autoCopyPill'),
+      soundToggle: document.getElementById('soundToggle'),
+      soundPill: document.getElementById('soundPill'),
+      fModsOnly: document.getElementById('fModsOnly'),
+      fAllowedAuthors: document.getElementById('fAllowedAuthors'),
+      fSkipBacklog: document.getElementById('fSkipBacklog'),
+      fHyphenated: document.getElementById('fHyphenated'),
+      fAlphanumeric: document.getElementById('fAlphanumeric'),
+      fUppercaseOnly: document.getElementById('fUppercaseOnly'),
+      fKeywordPrefix: document.getElementById('fKeywordPrefix'),
+      fMinLen: document.getElementById('fMinLen'),
+      fMaxLen: document.getElementById('fMaxLen'),
+      preset11Btn: document.getElementById('preset11Btn'),
+      fCustomRegex: document.getElementById('fCustomRegex'),
+      fExcludeWords: document.getElementById('fExcludeWords'),
+      fStripSpaces: document.getElementById('fStripSpaces'),
+      srInput: document.getElementById('srInput'),
+      srOutput: document.getElementById('srOutput'),
+      srCopyBtn: document.getElementById('srCopyBtn'),
+      srAutoCopy: document.getElementById('srAutoCopy'),
+      srAutoCopyPill: document.getElementById('srAutoCopyPill'),
+    };
+
+    const copiedSet = new Set();
+    let audioCtx = null;
+
+    function playPing() {
+      if (!els.soundToggle.checked) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.22);
+      } catch { }
+    }
+
+    async function copyCode(code, btnEl, cardEl) {
+      try {
+        await navigator.clipboard.writeText(code);
+        copiedSet.add(code);
+        if (btnEl) {
+          btnEl.textContent = 'COPIED!';
+          btnEl.classList.add('copied');
+          setTimeout(() => {
+            btnEl.textContent = 'COPY';
+            btnEl.classList.remove('copied');
+          }, 1200);
+        }
+        if (cardEl) cardEl.classList.add('used');
+      } catch {
+        // Fallback if document not focused
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderCodeCard(entry, isFresh = false) {
+      const card = document.createElement('div');
+      card.className = 'code-card' + (isFresh ? ' fresh' : '') + (copiedSet.has(entry.code) ? ' used' : '');
+
+      const timeStr = new Date(entry.timestamp).toLocaleTimeString();
+      let badges = '';
+      if (entry.isOwner) badges += `<span class="badge badge-owner">Owner</span>`;
+      if (entry.isModerator) badges += `<span class="badge badge-mod">Mod</span>`;
+      if (entry.isPinned) badges += `<span class="badge badge-pin">Pinned</span>`;
+
+      card.innerHTML = `
+        <div class="code-info">
+          <div class="code-value" title="Click to copy">${escapeHtml(entry.code)}</div>
+          <div class="code-meta">
+            ${badges}
+            <span><strong>${escapeHtml(entry.author)}</strong></span>
+            <span>${timeStr}</span>
+          </div>
+          <div class="code-msg" title="${escapeHtml(entry.message)}">${escapeHtml(entry.message)}</div>
+        </div>
+        <button class="copy-btn">COPY</button>
+      `;
+
+      const btn = card.querySelector('.copy-btn');
+      const codeEl = card.querySelector('.code-value');
+      btn.addEventListener('click', () => copyCode(entry.code, btn, card));
+      codeEl.addEventListener('click', () => copyCode(entry.code, btn, card));
+
+      if (isFresh) {
+        setTimeout(() => card.classList.remove('fresh'), 4000);
+      }
+      return card;
+    }
+
+    function renderAllCodes(list) {
+      els.codesList.innerHTML = '';
+      if (!list || list.length === 0) {
+        els.codesList.innerHTML = `
+          <div class="empty-state">
+            <h3>Waiting for codes...</h3>
+            <p>Start monitoring a YouTube Live stream or click <strong>Test Drop</strong> to preview.</p>
+          </div>`;
+        return;
+      }
+      for (const entry of list) {
+        els.codesList.appendChild(renderCodeCard(entry, false));
+      }
+    }
+
+    function updateStatus(s) {
+      els.statusDot.className = 'brand-dot ' + (s.status || '');
+      els.statusText.textContent = s.statusMessage || 'Ready';
+      els.statMsgs.textContent = s.messagesScanned ?? 0;
+      els.statCodes.textContent = s.codesSniped ?? 0;
+
+      if (s.running) {
+        els.startBtn.style.display = 'none';
+        els.stopBtn.style.display = 'inline-flex';
+      } else {
+        els.startBtn.style.display = 'inline-flex';
+        els.stopBtn.style.display = 'none';
+      }
+    }
+
+    function appendChat(msg) {
+      if (els.chatFeed.firstElementChild?.textContent === 'No chat messages yet.') {
+        els.chatFeed.innerHTML = '';
+      }
+      const div = document.createElement('div');
+      div.className = 'chat-line' + (msg.isOwner ? ' owner' : msg.isModerator ? ' mod' : '');
+      div.innerHTML = `<strong style="cursor:pointer;" title="Click to add account to Selected Accounts">${escapeHtml(msg.author)}:</strong>${escapeHtml(msg.message)}`;
+      div.querySelector('strong').addEventListener('click', () => {
+        const current = els.fAllowedAuthors.value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const clean = msg.author.trim();
+        if (!current.some((c) => c.replace(/^@/, '').toLowerCase() === clean.replace(/^@/, '').toLowerCase())) {
+          current.push(clean);
+          els.fAllowedAuthors.value = current.join(', ');
+          syncFilters();
+        }
+      });
+      els.chatFeed.appendChild(div);
+      while (els.chatFeed.children.length > 60) {
+        els.chatFeed.removeChild(els.chatFeed.firstChild);
+      }
+      els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+    }
+
+    function getFiltersPayload() {
+      return {
+        modsOnly: els.fModsOnly.checked,
+        allowedAuthors: els.fAllowedAuthors.value,
+        skipBacklog: els.fSkipBacklog.checked,
+        stripSpaces: els.fStripSpaces.checked,
+        autoCopy: els.autoCopyToggle.checked,
+        useHyphenated: els.fHyphenated.checked,
+        useAlphanumeric: els.fAlphanumeric.checked,
+        uppercaseOnly: els.fUppercaseOnly.checked,
+        useKeywordPrefix: els.fKeywordPrefix.checked,
+        minLength: Number(els.fMinLen.value) || 8,
+        maxLength: Number(els.fMaxLen.value) || 48,
+        customRegex: els.fCustomRegex.value,
+        excludeWords: els.fExcludeWords.value,
+      };
+    }
+
+    function syncFilters() {
+      fetch('/api/filters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(getFiltersPayload()),
+      }).catch(() => { });
+    }
+
+    [
+      els.fModsOnly,
+      els.fAllowedAuthors,
+      els.fSkipBacklog,
+      els.fStripSpaces,
+      els.fHyphenated,
+      els.fAlphanumeric,
+      els.fUppercaseOnly,
+      els.fKeywordPrefix,
+      els.fMinLen,
+      els.fMaxLen,
+      els.fCustomRegex,
+      els.fExcludeWords,
+    ].forEach((el) => el.addEventListener('change', syncFilters));
+
+    els.preset11Btn.addEventListener('click', () => {
+      els.fHyphenated.checked = false;
+      els.fAlphanumeric.checked = true;
+      els.fUppercaseOnly.checked = true;
+      els.fKeywordPrefix.checked = false;
+      els.fMinLen.value = 11;
+      els.fMaxLen.value = 11;
+      syncFilters();
+    });
+
+    els.autoCopyToggle.addEventListener('change', () => {
+      els.autoCopyPill.classList.toggle('active', els.autoCopyToggle.checked);
+      syncFilters();
+    });
+    els.soundToggle.addEventListener('change', () => {
+      els.soundPill.classList.toggle('active', els.soundToggle.checked);
+    });
+
+    els.startForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = els.urlInput.value.trim();
+      if (!url) return;
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, filters: getFiltersPayload() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to start');
+      }
+    });
+
+    els.stopBtn.addEventListener('click', () => {
+      fetch('/api/stop', { method: 'POST' });
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      copiedSet.clear();
+      fetch('/api/clear', { method: 'POST' });
+    });
+
+    els.simulateBtn.addEventListener('click', () => {
+      fetch('/api/simulate', { method: 'POST' });
+    });
+
+    // Space Remover tool
+    function updateSpaceRemover({ autoCopy = false } = {}) {
+      const cleaned = els.srInput.value.replace(/\s+/g, '');
+      els.srOutput.value = cleaned;
+      if (autoCopy && cleaned && els.srAutoCopy.checked) {
+        copyCode(cleaned, els.srCopyBtn, null);
+      }
+    }
+
+    els.srInput.addEventListener('input', () => updateSpaceRemover({ autoCopy: false }));
+    els.srInput.addEventListener('paste', () => {
+      setTimeout(() => updateSpaceRemover({ autoCopy: true }), 0);
+    });
+    els.srCopyBtn.addEventListener('click', () => {
+      const val = els.srOutput.value;
+      if (val) copyCode(val, els.srCopyBtn, null);
+    });
+    els.srOutput.addEventListener('click', () => {
+      const val = els.srOutput.value;
+      if (val) copyCode(val, els.srCopyBtn, null);
+    });
+    els.srAutoCopy.addEventListener('change', () => {
+      els.srAutoCopyPill.classList.toggle('active', els.srAutoCopy.checked);
+    });
+
+    // Connect SSE
+    const evtSource = new EventSource('/events');
+    evtSource.addEventListener('init', (e) => {
+      const data = JSON.parse(e.data);
+      if (data.filters) {
+        els.fModsOnly.checked = Boolean(data.filters.modsOnly);
+        if (data.filters.allowedAuthors !== undefined) els.fAllowedAuthors.value = data.filters.allowedAuthors;
+        els.fSkipBacklog.checked = Boolean(data.filters.skipBacklog);
+        els.fStripSpaces.checked = Boolean(data.filters.stripSpaces);
+        els.autoCopyToggle.checked = Boolean(data.filters.autoCopy);
+        els.autoCopyPill.classList.toggle('active', els.autoCopyToggle.checked);
+        els.fHyphenated.checked = Boolean(data.filters.useHyphenated);
+        els.fAlphanumeric.checked = Boolean(data.filters.useAlphanumeric);
+        els.fUppercaseOnly.checked = Boolean(data.filters.uppercaseOnly);
+        els.fKeywordPrefix.checked = Boolean(data.filters.useKeywordPrefix);
+        if (data.filters.minLength) els.fMinLen.value = data.filters.minLength;
+        if (data.filters.maxLength) els.fMaxLen.value = data.filters.maxLength;
+        if (data.filters.customRegex !== undefined) els.fCustomRegex.value = data.filters.customRegex;
+        if (data.filters.excludeWords !== undefined) els.fExcludeWords.value = data.filters.excludeWords;
+      }
+      updateStatus(data);
+      renderAllCodes(data.snipedCodes);
+    });
+    evtSource.addEventListener('status', (e) => {
+      updateStatus(JSON.parse(e.data));
+    });
+    evtSource.addEventListener('stats', (e) => {
+      const s = JSON.parse(e.data);
+      els.statMsgs.textContent = s.messagesScanned;
+      els.statCodes.textContent = s.codesSniped;
+    });
+    evtSource.addEventListener('chat', (e) => {
+      appendChat(JSON.parse(e.data));
+    });
+    evtSource.addEventListener('code', (e) => {
+      const entry = JSON.parse(e.data);
+      if (els.codesList.querySelector('.empty-state')) {
+        els.codesList.innerHTML = '';
+      }
+      const card = renderCodeCard(entry, true);
+      els.codesList.prepend(card);
+      playPing();
+
+      // Also auto-paste into Space Remover section
+      els.srInput.value = entry.code;
+      updateSpaceRemover({ autoCopy: false });
+      if (entry.autoCopied || els.autoCopyToggle.checked) {
+        const btn = card.querySelector('.copy-btn');
+        copiedSet.add(entry.code);
+        card.classList.add('used');
+        if (btn) {
+          btn.textContent = 'AUTO-COPIED!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'COPY';
+            btn.classList.remove('copied');
+          }, 1500);
+        }
+        // Also try browser clipboard if focused
+        navigator.clipboard?.writeText(entry.code).catch(() => { });
+      }
+    });
+  </script>
+</body>
+
+</html>
